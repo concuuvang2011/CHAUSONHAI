@@ -10,6 +10,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.9' }
       - run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
+      - run: mkdir -p app/src/main/res/drawable-nodpi && base64 -d icon.b64 > app/src/main/res/drawable-nodpi/ic_launcher.png
       - run: gradle :app:assembleDebug --stacktrace
       - run: mv app/build/outputs/apk/debug/app-debug.apk CHAUSONHAI.apk
       - uses: actions/upload-artifact@v4
