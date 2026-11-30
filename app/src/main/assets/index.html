@@ -21,6 +21,21 @@
 #meas{font-size:16px;font-weight:700;color:#b3261e}
 select{font-size:14px;padding:4px;border-radius:6px;max-width:60%}
 #file{display:none}
+#compass{position:absolute;left:10px;top:200px;z-index:1000;width:74px;height:74px;border-radius:50%;background:#fffffff0;box-shadow:0 2px 6px #0004;display:none}
+#compass svg{width:100%;height:100%;transition:transform .15s linear}
+#hdg{position:absolute;left:10px;top:278px;z-index:1000;width:74px;text-align:center;font-weight:700;font-size:13px;background:#fff;border-radius:6px;display:none}
+#draw{position:absolute;left:8px;right:66px;top:56px;z-index:1001;background:#fff;border-radius:12px;padding:8px;box-shadow:0 2px 10px #0005;display:none;font-size:13px}
+#draw .r{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
+#draw button{min-height:38px;padding:0 10px;border:1px solid #0b3d2e;border-radius:8px;background:#fff;color:#0b3d2e;font-weight:600}
+#draw button.on{background:#0b3d2e;color:#fff}
+#camBox{position:fixed;inset:0;z-index:2000;background:#0007;display:none;align-items:center;justify-content:center;padding:12px;overflow:auto}
+#camBox .box{background:#fff;border-radius:12px;padding:12px;width:100%;max-width:520px}
+#camBox button{min-height:40px;padding:0 12px;border:0;border-radius:8px;background:#0b3d2e;color:#fff;font-weight:600;margin-top:6px}
+#modal{position:fixed;inset:0;z-index:2000;background:#0007;display:none;align-items:center;justify-content:center;padding:12px}
+#modal .box{background:#fff;border-radius:12px;padding:12px;width:100%;max-width:520px}
+#modal textarea{width:100%;height:180px;font:14px monospace}
+#modal button{min-height:40px;padding:0 14px;border:0;border-radius:8px;background:#0b3d2e;color:#fff;font-weight:600;margin-top:6px}
+.attr{border-collapse:collapse;font-size:12px;margin-top:4px}.attr td{border:1px solid #ddd;padding:2px 5px;vertical-align:top}.attr td:first-child{font-weight:600;background:#f3f3f3}
 </style></head><body>
 <div id="map"></div>
 <div class="top"><b>CHAUSONHAI</b><button id="open">Mở KML/KMZ</button></div>
@@ -30,7 +45,33 @@ select{font-size:14px;padding:4px;border-radius:6px;max-width:60%}
  <button id="area" title="Đo diện tích">D.tích</button>
  <button id="undo" title="Xoá điểm cuối">↶</button>
  <button id="clr" title="Xoá đo">Xoá</button>
+ <button id="cmpBtn" title="La bàn">La bàn</button>
+ <button id="drawBtn" title="Vẽ">Vẽ</button>
+ <button id="camBtn" title="Chụp ảnh">Ảnh</button>
 </div>
+<div id="compass"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="#0b3d2e" stroke-width="2"/><polygon points="50,8 58,50 42,50" fill="#d32f2f"/><polygon points="50,92 58,50 42,50" fill="#555"/><text x="50" y="24" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">N</text><text x="88" y="54" text-anchor="middle" font-size="11" font-weight="700">Đ</text><text x="12" y="54" text-anchor="middle" font-size="11" font-weight="700">T</text><text x="50" y="99" text-anchor="middle" font-size="11" font-weight="700">N</text></svg></div>
+<div id="hdg"></div>
+<div id="draw">
+ <div class="r"><button data-m="line">Đường thẳng</button><button data-m="curve">Đường cong</button><button data-m="poly">Vùng phạm vi</button></div>
+ <div class="r"><button id="dIn">Nhập tọa độ</button><button id="dUndo">↶ Điểm</button><button id="dDone">Xong hình</button><button id="dClear">Xoá hết</button></div>
+ <div class="r"><button id="xKml">Xuất .KML</button><button id="xDxf">Xuất .DXF</button><button id="dClose">Đóng</button></div>
+ <div id="dInfo">Chọn kiểu hình rồi chạm lên bản đồ để thêm điểm.</div>
+</div>
+<input type="file" id="camIn" accept="image/*" capture="environment" style="display:none">
+<div id="camBox" class="mbox"><div class="box">
+ <b>Chụp ảnh có tọa độ</b>
+ <div style="margin:6px 0">Tên dự án:<br><input id="prj" style="width:100%;font-size:16px;padding:8px;border:1px solid #999;border-radius:8px" placeholder="Ví dụ: Dự án đường ĐH12"></div>
+ <div style="margin:6px 0">Ghi chú (tuỳ chọn):<br><input id="note" style="width:100%;font-size:16px;padding:8px;border:1px solid #999;border-radius:8px" placeholder="Ví dụ: Mốc M3"></div>
+ <div id="camPos" style="font-size:13px;color:#555">Đang lấy vị trí GPS…</div>
+ <button id="camGo">Mở máy ảnh</button> <button id="camGal" style="background:#1f6b52">Chọn ảnh có sẵn</button> <button id="camX" style="background:#777">Đóng</button>
+ <img id="camPrev" style="width:100%;margin-top:8px;display:none;border-radius:8px">
+</div></div>
+<div id="modal"><div class="box">
+ <b>Nhập tọa độ (mỗi dòng một điểm)</b>
+ <div class="r" style="margin:6px 0"><label><input type="radio" name="ct" value="vn" checked> VN-2000: X Y (theo múi đang chọn)</label><br><label><input type="radio" name="ct" value="ll"> WGS84: Vĩ độ Kinh độ</label></div>
+ <textarea id="mTxt" placeholder="1823456.12 567890.45&#10;1823500.00 567950.00"></textarea>
+ <button id="mOk">Thêm điểm</button> <button id="mCancel" style="background:#777">Huỷ</button>
+</div></div>
 <input type="file" id="file" accept=".kml,.kmz,*/*">
 <div id="info">
  <div id="meas"></div>
@@ -72,13 +113,28 @@ function showCoord(ll){
  const z=Math.floor((lon+180)/6)+1;
  const u=proj4(`+proj=utm +zone=${z} +datum=WGS84 +units=m`,[lon,lat]);
  document.getElementById('utm').textContent=`Z${z}${lat>=0?'N':'S'}  E ${f(u[0])}  N ${f(u[1])}`;
- let v=P[+sel.value][1],cm,k,lab;
- if(v===0){cm=autoCM(lon);k=0.9999;lab='Múi 3° KTT '+dm(cm)+' (tự nhận)'}
- else if(v<0){cm=-v;k=0.9996;lab='Múi 6° KTT '+dm(cm)}
- else{cm=v;k=0.9999;lab='Múi 3° KTT '+dm(cm)}
- const p=proj4(vnDef(cm,k),[lon,lat]);
- document.getElementById('vnlab').textContent=lab;
- document.getElementById('vn').textContent=`X ${f(p[1])}  Y ${f(p[0])}`;
+ const g=vnOf(lat,lon);
+ document.getElementById('vnlab').textContent=g.lab;
+ document.getElementById('vn').textContent=`X ${f(g.X)}  Y ${f(g.Y)}`;
+ return g;
+}
+function zoneOf(lon){let v=P[+sel.value][1];
+ if(v===0){const cm=autoCM(lon);return{cm,k:0.9999,lab:'Múi 3° KTT '+dm(cm)+' (tự nhận)'}}
+ if(v<0)return{cm:-v,k:0.9996,lab:'Múi 6° KTT '+dm(-v)};
+ return{cm:v,k:0.9999,lab:'Múi 3° KTT '+dm(v)}}
+function vnOf(lat,lon,z){z=z||zoneOf(lon);const p=proj4(vnDef(z.cm,z.k),[lon,lat]);return{...z,X:p[1],Y:p[0]}}
+function llOfVN(X,Y,z){const p=proj4(vnDef(z.cm,z.k),'WGS84',[Y,X]);return L.latLng(p[1],p[0])}
+async function elev(lat,lon){
+ try{const r=await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`);const j=await r.json();if(j.elevation&&j.elevation.length)return j.elevation[0]}catch(e){}
+ try{const r=await fetch(`https://api.opentopodata.org/v1/srtm30m?locations=${lat},${lon}`);const j=await r.json();return j.results[0].elevation}catch(e){}
+ return null}
+const tapPop=L.popup({maxWidth:300});
+async function pointInfo(ll){
+ const g=showCoord(ll);
+ const base=`<b>Tọa độ điểm chọn</b><table class="attr"><tr><td>VN-2000</td><td>X = ${f(g.X)}<br>Y = ${f(g.Y)}<br><small>${g.lab}</small></td></tr><tr><td>WGS84</td><td>${ll.lat.toFixed(7)}, ${ll.lng.toFixed(7)}</td></tr>`;
+ tapPop.setLatLng(ll).setContent(base+`<tr><td>Cao độ</td><td>đang lấy…</td></tr></table>`).openOn(map);
+ const h=await elev(ll.lat,ll.lng);
+ tapPop.setContent(base+`<tr><td>Cao độ</td><td>${h==null?'Không lấy được (cần mạng)':f(h)+' m <small>(mô hình DEM, sai số vài mét)</small>'}</td></tr></table>`);
 }
 
 /* ---- KML / KMZ ---- */
@@ -110,7 +166,10 @@ function addGeo(gj,name){
   pointToLayer:(ft,ll)=>L.circleMarker(ll,{radius:6,color:'#fff',weight:2,fillColor:'#e53935',fillOpacity:1}),
   onEachFeature:(ft,l)=>{
    const pr=ft.properties||{};let h=`<b>${esc(pr.name||'Không tên')}</b>`;
-   if(pr.description)h+=`<div style="max-height:150px;overflow:auto">${esc(String(pr.description).replace(/<[^>]+>/g,' '))}</div>`;
+   if(pr.description)h+=`<div style="max-height:120px;overflow:auto">${esc(String(pr.description).replace(/<[^>]+>/g,' '))}</div>`;
+   const skip=/^(name|description|styleUrl|styleHash|styleMapHash|stroke|stroke-width|stroke-opacity|fill|fill-opacity|icon|icon-scale|icon-color|icon-opacity|label-scale|label-color|visibility)$/;
+   const rows=Object.entries(pr).filter(([k,v])=>!skip.test(k)&&v!=null&&typeof v!=='object').map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('');
+   if(rows)h+=`<div style="max-height:180px;overflow:auto"><table class="attr">${rows}</table></div>`;
    const t=ft.geometry&&ft.geometry.type;
    if(/Polygon/.test(t)){h+=`<div>Diện tích: <b>${fmtA(geoArea(ft.geometry))}</b></div>`}
    if(/LineString/.test(t)){h+=`<div>Chiều dài: <b>${fmtL(geoLen(ft.geometry))}</b></div>`}
@@ -141,7 +200,7 @@ function geoLen(g){return g.type==='LineString'?lineLen(g.coordinates):g.coordin
 const fmtL=m=>m<1000?f(m)+' m':f(m/1000)+' km';
 const fmtA=a=>f(a)+' m²  ('+(a/10000).toLocaleString('vi-VN',{maximumFractionDigits:4})+' ha)';
 let mode=null,pts=[],shape=null,marks=L.layerGroup().addTo(map);
-function setMode(m){mode=mode===m?null:m;document.getElementById('len').classList.toggle('on',mode==='len');document.getElementById('area').classList.toggle('on',mode==='area');pts=[];redraw()}
+function setMode(m){mode=mode===m?null:m;if(mode&&typeof dMode!=='undefined'&&dMode){finishShape();dMode=null;document.querySelectorAll('#draw [data-m]').forEach(x=>x.classList.remove('on'));dRedraw()}document.getElementById('len').classList.toggle('on',mode==='len');document.getElementById('area').classList.toggle('on',mode==='area');pts=[];redraw()}
 function redraw(){
  if(shape)map.removeLayer(shape);shape=null;marks.clearLayers();
  pts.forEach(p=>L.circleMarker(p,{radius:5,color:'#fff',weight:2,fillColor:'#b3261e',fillOpacity:1}).addTo(marks));
@@ -161,7 +220,95 @@ document.getElementById('len').onclick=()=>setMode('len');
 document.getElementById('area').onclick=()=>setMode('area');
 document.getElementById('undo').onclick=()=>{pts.pop();redraw()};
 document.getElementById('clr').onclick=()=>{pts=[];redraw()};
-map.on('click',e=>{showCoord(e.latlng);if(mode){pts.push(e.latlng);redraw()}});
+map.on('click',e=>{
+ if(dMode){dPts.push(e.latlng);dRedraw();showCoord(e.latlng);return}
+ if(mode){showCoord(e.latlng);pts.push(e.latlng);redraw();return}
+ pointInfo(e.latlng)});
+
+/* ---- La bàn ---- */
+let cmpOn=false;const cmpEl=document.getElementById('compass'),hdgEl=document.getElementById('hdg');
+const dirs=['B','ĐB','Đ','ĐN','N','TN','T','TB'];
+function onOri(e){let h=null;
+ if(e.webkitCompassHeading!=null)h=e.webkitCompassHeading;
+ else if(e.absolute&&e.alpha!=null)h=360-e.alpha;
+ else if(e.alpha!=null)h=360-e.alpha;
+ if(h==null)return;h=(h+360)%360;
+ const so=(screen.orientation&&screen.orientation.angle)||0;h=(h+so)%360;
+ cmpEl.querySelector('svg').style.transform=`rotate(${-h}deg)`;
+ hdgEl.textContent=Math.round(h)+'° '+dirs[Math.round(h/45)%8]}
+document.getElementById('cmpBtn').onclick=()=>{
+ cmpOn=!cmpOn;cmpEl.style.display=hdgEl.style.display=cmpOn?'block':'none';
+ document.getElementById('cmpBtn').classList.toggle('on',cmpOn);
+ const ev='ondeviceorientationabsolute' in window?'deviceorientationabsolute':'deviceorientation';
+ if(cmpOn){window.addEventListener(ev,onOri);hdgEl.textContent='Đang đọc cảm biến…'}else window.removeEventListener(ev,onOri)};
+
+/* ---- Vẽ & xuất file ---- */
+let dMode=null,dPts=[],dTmp=null,dTmpM=L.layerGroup().addTo(map);const shapes=[];const dLayer=L.layerGroup().addTo(map);
+const dPanel=document.getElementById('draw'),dInfo=document.getElementById('dInfo');
+const typeName={line:'Đường thẳng',curve:'Đường cong',poly:'Vùng phạm vi'};
+function spline(p,seg=8){if(p.length<3)return p.slice();const o=[];const q=[p[0],...p,p[p.length-1]];
+ for(let i=1;i<q.length-2;i++){for(let t=0;t<seg;t++){const s=t/seg,s2=s*s,s3=s2*s;
+  const c=(a,b,c2,d)=>0.5*((2*b)+(-a+c2)*s+(2*a-5*b+4*c2-d)*s2+(-a+3*b-3*c2+d)*s3);
+  o.push(L.latLng(c(q[i-1].lat,q[i].lat,q[i+1].lat,q[i+2].lat),c(q[i-1].lng,q[i].lng,q[i+1].lng,q[i+2].lng)))}}
+ o.push(p[p.length-1]);return o}
+function geomOf(t,p){return t==='curve'?spline(p):p}
+function lenOf(p,closed){let s=0;for(let i=1;i<p.length;i++)s+=dist(p[i-1],p[i]);if(closed&&p.length>2)s+=dist(p[p.length-1],p[0]);return s}
+function shapeLayer(t,p,tmp){const g=geomOf(t,p),st={color:tmp?'#00e5ff':'#ff1744',weight:3,dashArray:tmp?'6 4':null};
+ return t==='poly'?L.polygon(g,{...st,fillOpacity:.2}):L.polyline(g,st)}
+function dRedraw(){if(dTmp)map.removeLayer(dTmp);dTmp=null;dTmpM.clearLayers();
+ dPts.forEach((p,i)=>L.circleMarker(p,{radius:5,color:'#fff',weight:2,fillColor:'#00b8d4',fillOpacity:1}).bindTooltip(String(i+1),{permanent:true,direction:'top',offset:[0,-4]}).addTo(dTmpM));
+ if(dPts.length>1)dTmp=shapeLayer(dMode,dPts,true).addTo(map);
+ const g=geomOf(dMode,dPts);
+ dInfo.textContent=dMode?`${typeName[dMode]}: ${dPts.length} điểm`+(dPts.length>1?` · dài ${fmtL(lenOf(g,dMode==='poly'))}`:'')+(dMode==='poly'&&dPts.length>2?` · diện tích ${fmtA(ringArea(g))}`:''):'Chọn kiểu hình rồi chạm lên bản đồ để thêm điểm.';
+ dInfo.textContent+=shapes.length?` · Đã lưu ${shapes.length} hình`:''}
+function finishShape(){const need=dMode==='poly'?3:2;if(!dMode||dPts.length<need){dRedraw();return false}
+ const n=shapes.length+1,s={type:dMode,pts:dPts.slice(),name:typeName[dMode]+' '+n};shapes.push(s);
+ const g=geomOf(s.type,s.pts);shapeLayer(s.type,s.pts).bindPopup(`<b>${esc(s.name)}</b><br>Dài/chu vi: ${fmtL(lenOf(g,s.type==='poly'))}`+(s.type==='poly'?`<br>Diện tích: ${fmtA(ringArea(g))}`:'')).addTo(dLayer);
+ dPts=[];dRedraw();return true}
+document.querySelectorAll('#draw [data-m]').forEach(b=>b.onclick=()=>{finishShape();if(mode)setMode(mode);
+ dMode=b.dataset.m;document.querySelectorAll('#draw [data-m]').forEach(x=>x.classList.toggle('on',x===b));dRedraw()});
+document.getElementById('drawBtn').onclick=()=>{const on=dPanel.style.display!=='block';dPanel.style.display=on?'block':'none';document.getElementById('drawBtn').classList.toggle('on',on);if(!on){finishShape();dMode=null;document.querySelectorAll('#draw [data-m]').forEach(x=>x.classList.remove('on'));dRedraw()}};
+document.getElementById('dClose').onclick=()=>document.getElementById('drawBtn').onclick();
+document.getElementById('dUndo').onclick=()=>{dPts.pop();dRedraw()};
+document.getElementById('dDone').onclick=()=>{if(!finishShape())dInfo.textContent='Cần ít nhất '+(dMode==='poly'?3:2)+' điểm (và chọn kiểu hình).'};
+let clrArm=false;document.getElementById('dClear').onclick=e=>{if(!clrArm){clrArm=true;e.target.textContent='Bấm lần nữa để xoá';setTimeout(()=>{clrArm=false;e.target.textContent='Xoá hết'},3000);return}
+ clrArm=false;e.target.textContent='Xoá hết';shapes.length=0;dLayer.clearLayers();dPts=[];dRedraw()};
+const modal=document.getElementById('modal');
+document.getElementById('dIn').onclick=()=>{if(!dMode){dInfo.textContent='Hãy chọn kiểu hình trước khi nhập tọa độ.';return}modal.style.display='flex'};
+document.getElementById('mCancel').onclick=()=>modal.style.display='none';
+document.getElementById('mOk').onclick=()=>{
+ const vn=document.querySelector('input[name=ct]:checked').value==='vn';const bad=[];let add=[];
+ const z=zoneOf(dPts.length?dPts[0].lng:map.getCenter().lng);
+ document.getElementById('mTxt').value.split(/\n/).forEach((ln,i)=>{ln=ln.trim();if(!ln)return;
+  const n=ln.replace(/,(?=\d{3}\b)/g,'').split(/[\s;,\t]+/).map(Number).filter(x=>!isNaN(x));
+  if(n.length<2){bad.push(i+1);return}
+  const a=n[n.length>=3&&!vn?0:n.length-2],b=n[n.length-1];
+  if(vn){if(a<100000||b<100000){bad.push(i+1);return}add.push(llOfVN(a,b,z))}
+  else{if(Math.abs(a)>90||Math.abs(b)>180){bad.push(i+1);return}add.push(L.latLng(a,b))}});
+ dPts=dPts.concat(add);modal.style.display='none';dRedraw();
+ if(add.length)map.fitBounds(L.latLngBounds(dPts),{padding:[40,40],maxZoom:19});
+ if(bad.length)dInfo.textContent+=' · Bỏ qua dòng lỗi: '+bad.join(', ')};
+function allShapes(){finishShape();return shapes}
+const xesc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function saveFile(name,text){
+ if(window.AndroidSaver){dInfo.textContent=AndroidSaver.save(name,text);return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/octet-stream'}));a.download=name;a.click();dInfo.textContent='Đã tải: '+name}
+const stamp=()=>new Date().toISOString().slice(0,16).replace(/[-:T]/g,'');
+document.getElementById('xKml').onclick=()=>{const S=allShapes();if(!S.length){dInfo.textContent='Chưa có hình nào để xuất.';return}
+ const pm=S.map(s=>{const g=geomOf(s.type,s.pts);let c=g.map(p=>`${p.lng.toFixed(8)},${p.lat.toFixed(8)},0`);
+  if(s.type==='poly'){c.push(c[0]);return`<Placemark><name>${xesc(s.name)}</name><styleUrl>#p</styleUrl><Polygon><outerBoundaryIs><LinearRing><coordinates>${c.join(' ')}</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>`}
+  return`<Placemark><name>${xesc(s.name)}</name><styleUrl>#l</styleUrl><LineString><coordinates>${c.join(' ')}</coordinates></LineString></Placemark>`}).join('\n');
+ saveFile(`CHAUSONHAI_${stamp()}.kml`,`<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>CHAUSONHAI</name>\n<Style id="l"><LineStyle><color>ff4417ff</color><width>3</width></LineStyle></Style>\n<Style id="p"><LineStyle><color>ff4417ff</color><width>3</width></LineStyle><PolyStyle><color>334417ff</color></PolyStyle></Style>\n${pm}\n</Document></kml>\n`)};
+document.getElementById('xDxf').onclick=()=>{const S=allShapes();if(!S.length){dInfo.textContent='Chưa có hình nào để xuất.';return}
+ const z=zoneOf(S[0].pts[0].lng);const o=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1009','0','ENDSEC','0','SECTION','2','ENTITIES'];
+ S.forEach(s=>{const g=geomOf(s.type,s.pts).map(p=>vnOf(p.lat,p.lng,z));
+  o.push('0','POLYLINE','8','CHAUSONHAI','66','1','70',s.type==='poly'?'1':'0');
+  g.forEach(v=>o.push('0','VERTEX','8','CHAUSONHAI','10',v.Y.toFixed(3),'20',v.X.toFixed(3),'30','0.0'));
+  o.push('0','SEQEND','8','CHAUSONHAI');
+  const c=g[0];o.push('0','TEXT','8','CHAUSONHAI_TEN','10',c.Y.toFixed(3),'20',c.X.toFixed(3),'30','0.0','40','2.0','1',s.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D'))});
+ o.push('0','ENDSEC','0','EOF');
+ saveFile(`CHAUSONHAI_VN2000_${Math.round(z.cm*100)}_${stamp()}.dxf`,o.join('\r\n')+'\r\n');
+ dInfo.textContent+=' ('+z.lab+')'};
 
 /* ---- GPS ---- */
 let me=null,acc=null,watching=null,first=true;
@@ -179,5 +326,45 @@ document.getElementById('gps').onclick=()=>{
  },e=>msg('Không định vị được: '+e.message+'. Hãy bật GPS và cấp quyền vị trí.'),{enableHighAccuracy:true,maximumAge:2000,timeout:20000});
 };
 function msg(t){document.getElementById('meas').textContent=t}
+
+/* ---- Chụp ảnh đóng dấu tọa độ ---- */
+const camBox=document.getElementById('camBox'),camIn=document.getElementById('camIn'),camPos=document.getElementById('camPos'),prj=document.getElementById('prj'),note=document.getElementById('note');
+try{prj.value=localStorage.getItem('prj')||''}catch(e){}
+let fix=null,fixH=null,heading=null,camWatch=null;
+const _onOri=onOri;window.__hd=v=>heading=v;
+function startFix(){if(camWatch!==null||!navigator.geolocation)return;
+ camWatch=navigator.geolocation.watchPosition(async p=>{const first=!fix;fix=p.coords;
+  if(first||!fixH){fixH=await elev(fix.latitude,fix.longitude)}showFix()},e=>{camPos.textContent='Không lấy được GPS: '+e.message},{enableHighAccuracy:true,maximumAge:3000,timeout:30000})}
+function showFix(){if(!fix)return;const g=vnOf(fix.latitude,fix.longitude);
+ camPos.textContent=`X ${f(g.X)}  Y ${f(g.Y)} · ${g.lab} · Cao độ ${fixH==null?'—':f(fixH)+' m'} · ±${Math.round(fix.accuracy)} m`}
+function ori2(e){let h=e.webkitCompassHeading!=null?e.webkitCompassHeading:(e.alpha!=null?360-e.alpha:null);if(h!=null)heading=((h+((screen.orientation&&screen.orientation.angle)||0))%360+360)%360}
+window.addEventListener('ondeviceorientationabsolute' in window?'deviceorientationabsolute':'deviceorientation',ori2);
+document.getElementById('camBtn').onclick=()=>{camBox.style.display='flex';document.getElementById('camPrev').style.display='none';startFix();showFix()};
+document.getElementById('camX').onclick=()=>camBox.style.display='none';
+document.getElementById('camGo').onclick=()=>{camIn.setAttribute('capture','environment');camIn.click()};
+document.getElementById('camGal').onclick=()=>{camIn.removeAttribute('capture');camIn.click()};
+camIn.onchange=async()=>{const file=camIn.files[0];camIn.value='';if(!file)return;
+ try{localStorage.setItem('prj',prj.value)}catch(e){}
+ if(!fix){camPos.textContent='Chưa có vị trí GPS — hãy đợi GPS rồi chụp lại.';return}
+ camPos.textContent='Đang đóng dấu ảnh…';
+ const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)});
+ const sc=Math.min(1,2560/Math.max(img.width,img.height));const W=Math.round(img.width*sc),H=Math.round(img.height*sc);
+ const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');c.drawImage(img,0,0,W,H);
+ const g=vnOf(fix.latitude,fix.longitude),d=new Date(),pad=n=>String(n).padStart(2,'0');
+ const lines=[prj.value.trim()||'CHAUSONHAI',
+  `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`,
+  `VN-2000  X: ${f(g.X)}   Y: ${f(g.Y)}`,`${g.lab.replace(' (tự nhận)','')}`,
+  `Cao độ: ${fixH==null?'không xác định':f(fixH)+' m'}   GPS ±${Math.round(fix.accuracy)} m`,
+  `WGS84: ${fix.latitude.toFixed(6)}, ${fix.longitude.toFixed(6)}`+(heading!=null?`   Hướng: ${Math.round(heading)}° ${dirs[Math.round(heading/45)%8]}`:'')];
+ if(note.value.trim())lines.splice(1,0,note.value.trim());
+ const fs=Math.max(16,Math.round(Math.min(W,H)*0.032)),lh=Math.round(fs*1.35),pd=Math.round(fs*0.7);
+ c.font=`600 ${fs}px sans-serif`;const bw=Math.min(W-2*pd,Math.max(...lines.map(t=>c.measureText(t).width))+2*pd),bh=lines.length*lh+pd*1.4;
+ c.fillStyle='rgba(0,0,0,0.55)';c.fillRect(pd,H-bh-pd,bw,bh);
+ lines.forEach((t,i)=>{c.font=(i===0?`700 ${Math.round(fs*1.15)}px`:`600 ${fs}px`)+' sans-serif';c.fillStyle=i===0?'#ffd54f':'#fff';c.fillText(t,pd*2,H-bh-pd+pd+lh*(i+0.8),bw-2*pd)});
+ const url=cv.toDataURL('image/jpeg',0.9);const prev=document.getElementById('camPrev');prev.src=url;prev.style.display='block';
+ const name=`${(prj.value.trim()||'CHAUSONHAI').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/[^\w-]+/g,'_')}_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.jpg`;
+ if(window.AndroidSaver)camPos.textContent=AndroidSaver.saveImage(name,url.split(',')[1]);
+ else{const a=document.createElement('a');a.href=url;a.download=name;a.click();camPos.textContent='Đã tải: '+name}
+ L.marker([fix.latitude,fix.longitude]).bindPopup(`<b>Ảnh: ${esc(name)}</b><br><img src="${url}" style="width:220px">`).addTo(map)};
 }
 </script></body></html>
