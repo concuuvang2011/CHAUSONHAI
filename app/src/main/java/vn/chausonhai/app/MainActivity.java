@@ -13,6 +13,7 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCb;
     private GeolocationPermissions.Callback geoCb;
     private String geoOrigin;
+    private Uri camUri;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -23,6 +24,7 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setGeolocationEnabled(true);
         s.setAllowFileAccess(true);
+        web.addJavascriptInterface(new Saver(), "AndroidSaver");
         web.setWebViewClient(new WebViewClient());
         web.setWebChromeClient(new WebChromeClient() {
             @Override public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) {
@@ -36,9 +38,24 @@ public class MainActivity extends Activity {
             @Override public boolean onShowFileChooser(WebView w, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (fileCb != null) fileCb.onReceiveValue(null);
                 fileCb = cb;
+                String[] acc = p.getAcceptTypes();
+                boolean img = acc != null && acc.length > 0 && acc[0] != null && acc[0].startsWith("image");
+                if (img && p.isCaptureEnabled() && android.os.Build.VERSION.SDK_INT >= 29) {
+                    try {
+                        android.content.ContentValues v = new android.content.ContentValues();
+                        v.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, "goc_" + System.currentTimeMillis() + ".jpg");
+                        v.put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+                        v.put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/CHAUSONHAI/Goc");
+                        camUri = getContentResolver().insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+                        Intent c = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
+                        c.putExtra(android.provider.MediaStore.EXTRA_OUTPUT, camUri);
+                        startActivityForResult(c, 3);
+                        return true;
+                    } catch (Exception e) { camUri = null; }
+                }
                 Intent i = new Intent(Intent.ACTION_GET_CONTENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType("*/*");
+                i.setType(img ? "image/*" : "*/*");
                 startActivityForResult(Intent.createChooser(i, "Chọn file KML/KMZ"), 2);
                 return true;
             }
@@ -59,6 +76,61 @@ public class MainActivity extends Activity {
             Uri[] r = (result == RESULT_OK && data != null && data.getData() != null) ? new Uri[]{data.getData()} : null;
             fileCb.onReceiveValue(r);
             fileCb = null;
+        }
+        if (code == 3 && fileCb != null) {
+            fileCb.onReceiveValue(result == RESULT_OK && camUri != null ? new Uri[]{camUri} : null);
+            fileCb = null;
+        }
+    }
+
+    public class Saver {
+        @JavascriptInterface
+        public String saveImage(String name, String b64) {
+            try {
+                byte[] data = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+                if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    android.content.ContentValues v = new android.content.ContentValues();
+                    v.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, name);
+                    v.put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+                    v.put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/CHAUSONHAI");
+                    Uri u = getContentResolver().insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+                    java.io.OutputStream o = getContentResolver().openOutputStream(u);
+                    o.write(data); o.close();
+                    return "Đã lưu ảnh vào Thư viện: Pictures/CHAUSONHAI/" + name;
+                }
+                java.io.File d = new java.io.File(getExternalFilesDir(null), "Anh");
+                d.mkdirs();
+                java.io.File f = new java.io.File(d, name);
+                java.io.FileOutputStream o = new java.io.FileOutputStream(f);
+                o.write(data); o.close();
+                return "Đã lưu ảnh: " + f.getAbsolutePath();
+            } catch (Exception e) { return "Lỗi lưu ảnh: " + e.getMessage(); }
+        }
+
+        @JavascriptInterface
+        public String save(String name, String content) {
+            try {
+                byte[] data = content.getBytes("UTF-8");
+                if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    android.content.ContentValues v = new android.content.ContentValues();
+                    v.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name);
+                    v.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "application/octet-stream");
+                    v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, "Download/CHAUSONHAI");
+                    Uri u = getContentResolver().insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                    java.io.OutputStream o = getContentResolver().openOutputStream(u);
+                    o.write(data); o.close();
+                    return "Đã lưu: Download/CHAUSONHAI/" + name;
+                } else {
+                    java.io.File d = new java.io.File(getExternalFilesDir(null), "CHAUSONHAI");
+                    d.mkdirs();
+                    java.io.File f = new java.io.File(d, name);
+                    java.io.FileOutputStream o = new java.io.FileOutputStream(f);
+                    o.write(data); o.close();
+                    return "Đã lưu: " + f.getAbsolutePath();
+                }
+            } catch (Exception e) {
+                return "Lỗi lưu file: " + e.getMessage();
+            }
         }
     }
 
